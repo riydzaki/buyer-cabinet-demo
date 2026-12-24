@@ -116,7 +116,7 @@ export function App() {
             {totalKopecks !== null && <strong className="amount">{formatRubles(totalKopecks)}</strong>}
             <p>{matching ? 'Без № 10. Сумма может измениться.'
               : stageId === 'received' ? 'Сумма появится после подбора товаров.'
-              : '10 позиций с демо‑подбором № 10.'}</p>
+              : '10 позиций. Цена для № 10 указана для примера.'}</p>
             {invoice ? (
               <>
                 <a className="primary" href={`./${invoice.filename}`} download={`${invoice.number}.pdf`}>

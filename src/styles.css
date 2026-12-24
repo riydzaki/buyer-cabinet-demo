@@ -231,8 +231,10 @@ td small b { color: var(--accent); padding-left: 10px; white-space: nowrap }
 @media (hover: hover) { .pending:hover { background: #fff4dc } }
 .pending .offer strong, .received .offer strong { display: flex; align-items: center; gap: 6px; color: var(--wait) }
 .received .offer strong { font-weight: 500; color: var(--muted) }
-.initial .requested { width: 43% }
-.initial .qty { width: 14%; padding-right: var(--gutter) }
+@media (width > 60rem) {
+  .initial .requested { width: 43% }
+  .initial .qty { width: 14%; padding-right: var(--gutter) }
+}
 .shipment { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: .875rem }
 .excluded { color: var(--wait); text-align: center; font-weight: 500 }
 .mobile { display: none }
@@ -351,7 +353,7 @@ textarea { display: block; width: 100%; margin: 8px 0 16px; border: 1px solid #8
   .requested .mobile { padding-right: 36px }
   .requested svg { width: 54px; height: 54px }
   .offer { padding-bottom: 14px; border-bottom: 1px solid var(--line) }
-  .qty, .price, .sum, .initial .qty { width: auto }
+  .qty, .price, .sum { width: auto }
   .initial .qty { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px }
   .qty { text-align: left }
   .price { text-align: center }
