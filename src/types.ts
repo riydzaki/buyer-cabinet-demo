@@ -59,14 +59,7 @@ export interface OrderStageConfig {
   shortLabel: string;
   title: string;
   description: string;
-  buyerActionRequired: boolean;
-  buyerActionTitle: string;
-  buyerActionText: string;
+  transition: string;
   paymentState: PaymentStateId;
-  paymentLabel: string;
-  paymentHint: string;
-  invoiceAvailable: boolean;
-  invoiceHint: string;
-  isOriginalData: boolean;
-  scenarioNote?: string;
+  invoice: Pick<OrderInvoice, 'number' | 'filename'> | null;
 }

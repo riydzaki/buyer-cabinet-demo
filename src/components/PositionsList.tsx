@@ -1,342 +1,161 @@
-import { useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  CheckCircle2,
-  Clock3,
-  Search,
-  Truck,
-  X,
-} from 'lucide-react';
+import { useMemo, useRef, type RefObject } from 'react';
+import { Clock3, Search, X } from 'lucide-react';
 import type { OrderItem } from '../types';
-import { formatRubles, pluralizePositions } from '../utils/format';
+import { formatRubles } from '../utils/format';
+import { Fitting } from './Fitting';
+
+export type FilterMode = 'all' | 'matched' | 'pending';
 
 interface PositionsListProps {
   items: OrderItem[];
+  titleRef: RefObject<HTMLHeadingElement>;
+  filter: FilterMode;
+  setFilter: (filter: FilterMode) => void;
+  query: string;
+  setQuery: (query: string) => void;
+  reset: () => void;
 }
 
-type FilterMode = 'all' | 'matched' | 'pending';
+const filters = [
+  ['all', 'Все'],
+  ['matched', 'Подобрано'],
+  ['pending', 'В подборе'],
+] as const;
 
-export function PositionsList({ items }: PositionsListProps) {
-  const [filter, setFilter] = useState<FilterMode>('all');
-  const [query, setQuery] = useState('');
+function productName(name: string) {
+  return name.replace(/(\d) (мм|м)$/u, '$1\u00a0$2');
+}
 
-  const counts = useMemo(() => {
-    const matched = items.filter((i) => i.status === 'matched').length;
-    return {
-      all: items.length,
-      matched,
-      pending: items.length - matched,
-    };
-  }, [items]);
+function Position({ item, received }: { item: OrderItem; received: boolean }) {
+  const pending = item.status === 'pending';
+  const eta = item.shippingEta?.replace('-', '–').split(' после ');
+  return (
+    <tr className={received ? 'received' : pending ? 'pending' : undefined}>
+      <th scope="row" className="number"><span className="mobile">№ </span>{item.id}</th>
+      <td className="requested">
+        <div className="product">
+          <Fitting id={item.id} />
+          <div><span className="mobile">В заявке</span>{productName(item.clientName)}</div>
+        </div>
+      </td>
+      <td className="offer">
+        <span className="mobile">Предложение</span>
+        {pending ? (
+          <>
+            <strong><Clock3 size={16} aria-hidden="true" /> Ожидает подбора</strong>
+            <small>Цена и срок пока неизвестны</small>
+          </>
+        ) : (
+          <>
+            {item.supplierName && productName(item.supplierName)}
+            <small translate="no">{item.supplierSku}{item.isDemoEstimate && <b>Демо-подбор</b>}</small>
+          </>
+        )}
+      </td>
+      <td className="qty"><span className="mobile">Кол-во</span>{item.quantity}&nbsp;{item.unit}</td>
+      {received ? null : pending ? (
+        <td colSpan={3} className="excluded">В итог не входит</td>
+      ) : (
+        <>
+          <td className="price">
+            <span className="mobile">Цена за ед.</span>
+            {item.unitPriceKopecks !== null && formatRubles(item.unitPriceKopecks)}
+          </td>
+          <td className="sum">
+            <span className="mobile">Сумма</span>
+            {item.lineTotalKopecks !== null && formatRubles(item.lineTotalKopecks)}
+          </td>
+          <td className="eta">
+            <span className="mobile">Отгрузка</span>
+            <span>{eta?.[0] ?? 'Уточняется'}</span>
+            {eta?.[1] && <small>после {eta[1]}</small>}
+          </td>
+        </>
+      )}
+    </tr>
+  );
+}
 
+export function PositionsList({
+  items, titleRef, filter, setFilter, query, setQuery, reset,
+}: PositionsListProps) {
+  const search = useRef<HTMLInputElement>(null);
+  const matched = items.filter(item => item.status === 'matched').length;
+  const received = matched === 0;
+  const counts = { all: items.length, matched, pending: items.length - matched };
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return items.filter((item) => {
+    return items.filter(item => {
       if (filter !== 'all' && item.status !== filter) return false;
-      if (!q) return true;
-      return (
-        item.clientName.toLowerCase().includes(q) ||
-        (item.supplierName?.toLowerCase().includes(q) ?? false) ||
-        (item.supplierSku?.toLowerCase().includes(q) ?? false)
-      );
+      return !q || [item.clientName, item.supplierName, item.supplierSku]
+        .some(value => value?.toLowerCase().includes(q));
     });
   }, [items, filter, query]);
 
+  function showAll() {
+    reset();
+    titleRef.current?.focus();
+  }
+
   return (
-    <section className="card positions-card" aria-labelledby="positions-title">
-      <div className="positions-header">
-        <div>
-          <h2 id="positions-title" className="section-title">
-            Состав заявки
-          </h2>
-          <p className="section-subtitle">
-            Подобрано <strong>{counts.matched}</strong> из{' '}
-            <strong>{counts.all}</strong> {pluralizePositions(counts.all)}
-            {counts.pending > 0 ? (
-              <>
-                {' · '}
-                <span className="text-amber">
-                  {counts.pending}{' '}
-                  {counts.pending === 1
-                    ? 'ожидает подбора'
-                    : 'ожидают подбора'}
-                </span>
-              </>
-            ) : (
-              ' · все позиции готовы'
-            )}
-          </p>
-        </div>
-
-        <div className="positions-controls">
-          <div className="filter-tabs" role="tablist" aria-label="Фильтр позиций">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={filter === 'all'}
-              className={`filter-tab ${filter === 'all' ? 'filter-tab--active' : ''}`}
-              onClick={() => setFilter('all')}
-            >
-              Все <span className="filter-count">{counts.all}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={filter === 'matched'}
-              className={`filter-tab ${filter === 'matched' ? 'filter-tab--active' : ''}`}
-              onClick={() => setFilter('matched')}
-            >
-              Подобрано <span className="filter-count">{counts.matched}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={filter === 'pending'}
-              className={`filter-tab ${filter === 'pending' ? 'filter-tab--active' : ''} ${
-                counts.pending > 0 ? 'filter-tab--has-pending' : ''
-              }`}
-              onClick={() => setFilter('pending')}
-            >
-              Ожидает <span className="filter-count">{counts.pending}</span>
-            </button>
-          </div>
-
-          <label className="search-box">
-            <Search size={15} className="search-box__icon" aria-hidden="true" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Поиск по названию или артикулу"
-              aria-label="Поиск по позициям"
-            />
-            {query && (
-              <button
-                type="button"
-                className="search-box__clear"
-                onClick={() => setQuery('')}
-                aria-label="Очистить поиск"
-              >
-                <X size={14} />
-              </button>
-            )}
-          </label>
-        </div>
-      </div>
-
-      {filteredItems.length === 0 ? (
-        <div className="empty-state">
-          <p>По вашему запросу ничего не найдено.</p>
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm"
-            onClick={() => {
-              setFilter('all');
+    <section className="positions" aria-labelledby="positions-title">
+      <div className="tools">
+        <h2 id="positions-title" ref={titleRef} tabIndex={-1}>Состав заявки</h2>
+        <div className="search">
+          <Search size={18} aria-hidden="true" />
+          <input ref={search} name="search" type="search" value={query} autoComplete="off"
+            spellCheck={false} onChange={event => setQuery(event.target.value)}
+            placeholder="Название или артикул…" aria-label="Поиск по названию или артикулу" />
+          {query && (
+            <button className="icon" aria-label="Очистить поиск" onClick={() => {
               setQuery('');
-            }}
-          >
-            Сбросить фильтры
-          </button>
+              search.current?.focus();
+            }}>
+              <X size={18} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {counts.matched > 0 && counts.pending > 0 && (
+          <div className="filters" role="group" aria-label="Фильтр позиций">
+            {filters.map(([id, label]) => (
+              <button key={id} aria-pressed={filter === id}
+                onClick={() => id === 'all' ? reset() : setFilter(id)}>
+                {label} <span>{counts[id]}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <span className="sr-only" role="status">Найдено позиций: {filteredItems.length}</span>
+      {filteredItems.length === 0 ? (
+        <div className="empty">
+          <h3>Ничего не найдено</h3>
+          <p>Проверьте название, артикул или выбранный фильтр.</p>
+          <button onClick={showAll}>Сбросить поиск и фильтры</button>
         </div>
       ) : (
         <>
-          {/* Desktop table */}
-          <div className="table-wrap">
-            <table className="positions-table">
-              <thead>
-                <tr>
-                  <th className="col-num">#</th>
-                  <th className="col-names">Ваша позиция → предложение поставщика</th>
-                  <th className="col-qty">Кол-во</th>
-                  <th className="col-price">Цена за ед.</th>
-                  <th className="col-total">Сумма</th>
-                  <th className="col-eta">Статус и срок отгрузки</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredItems.map((item) => {
-                  const isPending = item.status === 'pending';
-                  return (
-                    <tr
-                      key={item.id}
-                      className={isPending ? 'row-pending' : undefined}
-                    >
-                      <td className="col-num tabular">{item.id}</td>
-                      <td className="col-names">
-                        <div className="name-stack">
-                          <div className="name-client">
-                            <span className="name-tag">Запрос</span>
-                            <span className="name-client__text">{item.clientName}</span>
-                          </div>
-                          {isPending ? (
-                            <div className="name-supplier name-supplier--pending">
-                              <Clock3 size={14} aria-hidden="true" />
-                              <span>
-                                Подбираем аналог у поставщиков. Позиция не
-                                бесплатная и не исключена из заявки.
-                              </span>
-                            </div>
-                          ) : (
-                            <div className="name-supplier">
-                              <ArrowRight
-                                size={13}
-                                className="name-arrow"
-                                aria-hidden="true"
-                              />
-                              <span className="name-supplier__text">
-                                {item.supplierName}
-                              </span>
-                              {item.supplierSku && (
-                                <span className="sku-pill">{item.supplierSku}</span>
-                              )}
-                              {item.isDemoEstimate && (
-                                <span className="demo-estimate-pill">
-                                  демо-подбор
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                      <td className="col-qty tabular">
-                        {item.quantity} {item.unit}
-                      </td>
-                      <td className="col-price tabular">
-                        {item.unitPriceKopecks !== null ? (
-                          formatRubles(item.unitPriceKopecks)
-                        ) : (
-                          <span className="pending-value">Уточняется</span>
-                        )}
-                      </td>
-                      <td className="col-total tabular">
-                        {item.lineTotalKopecks !== null ? (
-                          <strong>{formatRubles(item.lineTotalKopecks)}</strong>
-                        ) : (
-                          <span className="pending-value">Цена уточняется</span>
-                        )}
-                      </td>
-                      <td className="col-eta">
-                        {isPending ? (
-                          <span className="badge badge--amber">
-                            <Clock3 size={12} />
-                            Ожидает подбора
-                          </span>
-                        ) : (
-                          <div className="eta-stack">
-                            <span className="badge badge--green">
-                              <CheckCircle2 size={12} />
-                              Подобрано
-                            </span>
-                            {item.shippingEta && (
-                              <span className="eta-text">
-                                <Truck size={12} aria-hidden="true" />
-                                {item.shippingEta}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Mobile cards */}
-          <div className="positions-mobile">
-            {filteredItems.map((item) => {
-              const isPending = item.status === 'pending';
-              return (
-                <article
-                  key={item.id}
-                  className={`pos-card ${isPending ? 'pos-card--pending' : ''}`}
-                >
-                  <div className="pos-card__top">
-                    <span className="pos-card__num tabular">№ {item.id}</span>
-                    {isPending ? (
-                      <span className="badge badge--amber">
-                        <Clock3 size={12} />
-                        Ожидает подбора
-                      </span>
-                    ) : (
-                      <span className="badge badge--green">
-                        <CheckCircle2 size={12} />
-                        Подобрано
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="pos-card__names">
-                    <div className="pos-card__client-label">Ваша позиция</div>
-                    <div className="pos-card__client">{item.clientName}</div>
-
-                    <div className="pos-card__supplier-block">
-                      <div className="pos-card__client-label">
-                        {isPending ? 'Подбор поставщика' : 'Предложено поставщиком'}
-                      </div>
-                      {isPending ? (
-                        <p className="pos-card__pending-copy">
-                          Менеджер запрашивает наличие и цену. Позиция остаётся в
-                          заявке, стоимость уточняется.
-                        </p>
-                      ) : (
-                        <div className="pos-card__supplier-row">
-                          <span>{item.supplierName}</span>
-                          <div className="pos-card__tags">
-                            {item.supplierSku && (
-                              <span className="sku-pill">{item.supplierSku}</span>
-                            )}
-                            {item.isDemoEstimate && (
-                              <span className="demo-estimate-pill">
-                                демо-подбор
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="pos-card__metrics">
-                    <div>
-                      <span className="metric-label">Количество</span>
-                      <span className="metric-value tabular">
-                        {item.quantity} {item.unit}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="metric-label">Цена</span>
-                      <span className="metric-value tabular">
-                        {item.unitPriceKopecks !== null ? (
-                          formatRubles(item.unitPriceKopecks)
-                        ) : (
-                          <span className="pending-value">Уточняется</span>
-                        )}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="metric-label">Сумма</span>
-                      <span className="metric-value tabular">
-                        {item.lineTotalKopecks !== null ? (
-                          <strong>{formatRubles(item.lineTotalKopecks)}</strong>
-                        ) : (
-                          <span className="pending-value">Уточняется</span>
-                        )}
-                      </span>
-                    </div>
-                  </div>
-
-                  {!isPending && item.shippingEta && (
-                    <div className="pos-card__eta">
-                      <Truck size={13} aria-hidden="true" />
-                      <span>Отгрузка: {item.shippingEta}</span>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
+          <table className={received ? 'initial' : undefined} aria-labelledby="positions-title">
+            <thead>
+              <tr>
+                <th scope="col" className="number">№</th>
+                <th scope="col" className="requested">В заявке</th>
+                <th scope="col" className="offer">Предложение поставщика</th>
+                <th scope="col" className="qty">Кол-во</th>
+                {!received && (
+                  <>
+                    <th scope="col" className="price">Цена за ед.</th>
+                    <th scope="col" className="sum">Сумма</th>
+                    <th scope="col" className="eta">Отгрузка</th>
+                  </>
+                )}
+              </tr>
+            </thead>
+            <tbody>{filteredItems.map(item => <Position key={item.id} item={item} received={received} />)}</tbody>
+          </table>
+          {(filter !== 'all' || query) && (
+            <button className="reset" onClick={showAll}>Показать все {items.length} позиций</button>
+          )}
         </>
       )}
     </section>
