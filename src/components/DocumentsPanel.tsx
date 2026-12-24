@@ -1,4 +1,4 @@
-import { Check, Download, ExternalLink, FileText } from 'lucide-react';
+import { Download, ExternalLink } from 'lucide-react';
 import { BASE_ORDER, ORDER_STAGES } from '../data/scenarios';
 import type { OrderStageId } from '../types';
 import { formatRubles } from '../utils/format';
@@ -14,7 +14,7 @@ const INVOICE_DOCS = [
     positionsCount: 9,
     totalKopecks: 13178600,
     scope: '9 подобранных позиций. Позиция № 10 в счёт не включена.',
-    note: 'Исходный учебный PDF из комплекта задания.',
+    note: 'Исходный документ заявки.',
   },
   {
     number: 'DEMO-853933-02',
@@ -22,7 +22,7 @@ const INVOICE_DOCS = [
     positionsCount: 10,
     totalKopecks: 13914600,
     scope: '10 позиций. Для № 10 применена условная цена 1 840 ₽/шт.',
-    note: 'Второй учебный PDF для этапов после согласования состава.',
+    note: 'Все 10 позиций после согласования.',
   },
 ] as const;
 
@@ -60,9 +60,6 @@ export function DocumentsPanel({ stageId }: DocumentsPanelProps) {
                 key={doc.number}
                 className={`doc-row${isActive ? ' doc-active' : ''}`}
               >
-                <div className="doc-icon" aria-hidden="true">
-                  <FileText size={20} />
-                </div>
                 <div className="doc-main">
                   <div className="doc-title-line">
                     <strong translate="no">{doc.number}</strong>
@@ -75,7 +72,6 @@ export function DocumentsPanel({ stageId }: DocumentsPanelProps) {
                 </div>
                 <div className="doc-sum">
                   <strong>{formatRubles(doc.totalKopecks)}</strong>
-                  <small>{doc.positionsCount} поз.</small>
                 </div>
                 <div className="doc-actions">
                   <a
@@ -105,7 +101,7 @@ export function DocumentsPanel({ stageId }: DocumentsPanelProps) {
         <div className="docs-block">
           <div className="block-head">
             <h3>Реквизиты сторон</h3>
-            <span className="block-meta">Из order.json и invoice-demo.pdf</span>
+            <span className="block-meta">Учебные реквизиты</span>
           </div>
           <dl className="req-grid">
             <div>
@@ -137,8 +133,8 @@ export function DocumentsPanel({ stageId }: DocumentsPanelProps) {
 
         <div className="docs-block">
           <div className="block-head">
-            <h3>Журнал этапов заявки</h3>
-            <span className="block-meta">Без вымышленных дат и фамилий</span>
+            <h3>Этапы заявки</h3>
+            <span className="block-meta">Этапы обработки</span>
           </div>
           <ol className="journal">
             {ORDER_STAGES.map((stage, index) => {
@@ -149,23 +145,18 @@ export function DocumentsPanel({ stageId }: DocumentsPanelProps) {
                   key={stage.id}
                   className={done ? 'j-done' : current ? 'j-current' : 'j-upcoming'}
                 >
-                  <span className="j-dot" aria-hidden="true">
-                    {done ? <Check size={12} strokeWidth={3} /> : index + 1}
-                  </span>
-                  <div className="j-body">
-                    <div className="j-head">
-                      <strong>{stage.title}</strong>
-                      <span>
-                        {done ? 'Пройден' : current ? 'Текущий этап' : 'Ожидается'}
-                      </span>
-                    </div>
-                    <p>{stage.transition}</p>
-                    <small>
-                      {stage.invoice
-                        ? `Счёт ${stage.invoice.number} · ${stage.paymentState === 'paid' ? 'оплачен (демо)' : 'не оплачен'}`
-                        : 'Счёт на этом этапе не выставляется'}
-                    </small>
+                  <div className="j-head">
+                    <strong>{stage.title}</strong>
+                    <span>
+                      {done ? 'Пройден' : current ? 'Текущий' : 'Ожидается'}
+                    </span>
                   </div>
+                  <p>{stage.transition}</p>
+                  <small>
+                    {stage.invoice
+                      ? `Счёт ${stage.invoice.number} · ${stage.paymentState === 'paid' ? 'оплачен (демо)' : 'не оплачен'}`
+                      : 'Счёт на этом этапе не выставляется'}
+                  </small>
                 </li>
               );
             })}

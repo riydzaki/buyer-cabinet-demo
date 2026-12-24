@@ -1,4 +1,4 @@
-import { Clock3, ExternalLink } from 'lucide-react';
+import { Clock3 } from 'lucide-react';
 import { getProductPhoto } from '../data/photos';
 import type { OrderItem } from '../types';
 import { formatRubles } from '../utils/format';
@@ -35,7 +35,7 @@ export function ItemModal({ item, onClose }: ItemModalProps) {
             <small>
               Источник:{' '}
               <a href={photo.sourceUrl} target="_blank" rel="noreferrer">
-                Wikimedia Commons <ExternalLink size={12} aria-hidden="true" />
+                Wikimedia Commons
               </a>
               {' · '}
               {photo.author}
@@ -62,19 +62,16 @@ export function ItemModal({ item, onClose }: ItemModalProps) {
               <span className="badge badge-demo">Демо-подбор</span>
             )}
             {item.supplierSku && (
-              <span className="sku-chip" translate="no">
+              <span className="sku-meta" translate="no">
                 Арт. {item.supplierSku}
               </span>
             )}
           </div>
 
+          <span className="item-kicker">В вашей заявке</span>
           <h3 className="item-title">{item.clientName}</h3>
 
           <dl className="item-compare">
-            <div>
-              <dt>В вашей заявке</dt>
-              <dd>{item.clientName}</dd>
-            </div>
             <div>
               <dt>Предложение поставщика</dt>
               <dd>
@@ -122,7 +119,7 @@ export function ItemModal({ item, onClose }: ItemModalProps) {
 
           {item.isDemoEstimate && (
             <p className="item-note">
-              Цена и артикул добавлены для демонстрации сценариев согласования, оплаты и отгрузки. В исходном файле order.json позиция № 10 ожидает подбора.
+              Цена и артикул добавлены для демонстрации сценариев согласования, оплаты и отгрузки. В исходной заявке позиция № 10 пока в подборе.
             </p>
           )}
         </div>

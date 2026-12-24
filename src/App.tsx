@@ -1,16 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import {
   ArrowDownRight,
-  Building2,
   Check,
   ChevronDown,
   Clock3,
   Download,
   ExternalLink,
-  FileText,
-  List,
   MessageSquare,
-  SlidersHorizontal,
 } from 'lucide-react';
 import { BASE_ORDER, DEFAULT_STAGE_ID, getOrderView } from './data/scenarios';
 import { PositionsList, type FilterMode } from './components/PositionsList';
@@ -22,7 +18,6 @@ import { PayerDialog } from './components/PayerDialog';
 import { Dialog } from './components/Dialog';
 import type { OrderItem, OrderStageId } from './types';
 import { formatRubles, pluralizePositions } from './utils/format';
-import { computeOrderMetrics } from './utils/metrics';
 
 type Panel = 'demo' | 'payer' | 'question';
 type Tab = 'positions' | 'documents';
@@ -44,7 +39,6 @@ export function App() {
     () => getOrderView(stageId),
     [stageId],
   );
-  const metrics = useMemo(() => computeOrderMetrics(items), [items]);
   const { invoice, paymentState } = stage;
   const matching = stageId === 'matching';
   const approval = stageId === 'awaiting_approval';
@@ -99,18 +93,13 @@ export function App() {
 
       <header className="masthead">
         <div className="container bar">
-          <div className="brand">
-            <img src="./mark.svg" alt="" width="28" height="28" />
-            <span>Кабинет покупателя</span>
-          </div>
+          <div className="brand">Кабинет покупателя</div>
           <button type="button" className="company" aria-haspopup="dialog" onClick={() => setPanel('payer')}>
-            <Building2 size={16} aria-hidden="true" />
             <span className="company-name">{BASE_ORDER.payer.name}</span>
             <span className="company-action">Реквизиты</span>
             <ChevronDown size={15} aria-hidden="true" />
           </button>
           <button type="button" className="demo" aria-haspopup="dialog" onClick={() => setPanel('demo')}>
-            <SlidersHorizontal size={15} aria-hidden="true" />
             <span>Демо</span>
             <ChevronDown size={14} aria-hidden="true" />
           </button>
@@ -149,11 +138,6 @@ export function App() {
               {matching && <strong>{matchedCount} из {items.length} позиций подобраны. </strong>}
               {stage.description}
             </p>
-            <div className="overview-meta">
-              <span>Трубы: <strong>{metrics.totalPipeLengthM}&nbsp;м</strong></span>
-              <span>Всего: <strong>{metrics.totalUnits}&nbsp;шт.</strong></span>
-              <span>Оплата: <strong>{!invoice ? 'счёт не выставлен' : paymentState === 'paid' ? 'оплачен (демо)' : 'не оплачен'}</strong></span>
-            </div>
             {matching && pending.length > 0 && (
               <button type="button" className="pending-link" onClick={showPending}>
                 <Clock3 size={16} aria-hidden="true" />
@@ -230,7 +214,6 @@ export function App() {
             tabIndex={activeTab === 'positions' ? 0 : -1}
             onClick={() => setActiveTab('positions')}
           >
-            <List size={15} aria-hidden="true" />
             <span>Состав<span className="tab-extra"> заявки</span></span>
             <span className="tab-count">{items.length}</span>
           </button>
@@ -244,8 +227,7 @@ export function App() {
             tabIndex={activeTab === 'documents' ? 0 : -1}
             onClick={() => setActiveTab('documents')}
           >
-            <FileText size={15} aria-hidden="true" />
-            <span>Документы<span className="tab-extra"> и журнал</span></span>
+            <span>Документы</span>
             <span className="tab-count">2</span>
           </button>
         </div>

@@ -403,10 +403,6 @@ export function PositionsList({
                   {visibleItems.length !== items.length && (
                     <span className="tfoot-filtered"> (в таблице показано {visibleItems.length} из {items.length})</span>
                   )}
-                  <span className="tfoot-pipe">
-                    {' · '}Трубы: {metrics.totalPipeLengthM}&nbsp;м
-                    {' '}(DN110: {metrics.dn110LengthM}&nbsp;м, DN160: {metrics.dn160LengthM}&nbsp;м)
-                  </span>
                 </td>
                 <td className="qty tfoot-num">{metrics.totalUnits}&nbsp;шт.</td>
                 {!received && (
@@ -428,17 +424,14 @@ export function PositionsList({
 
           <div className="calc-strip" aria-label="Расчёт по спецификации">
             <span>
-              <strong>Трубы (погонаж):</strong>{' '}
+              <strong>Трубы:</strong>{' '}
               {metrics.pipeLengths
                 .map(p => `${p.quantity} × ${p.unitLengthM}\u00a0м = ${p.totalLengthM}\u00a0м`)
                 .join(' + ')}
-              {' = '}
-              <b>{metrics.totalPipeLengthM}&nbsp;м</b>
+              {` (${metrics.totalPipeLengthM}\u00a0м: DN110 ${metrics.dn110LengthM}\u00a0м, DN160 ${metrics.dn160LengthM}\u00a0м)`}
             </span>
             <span>
-              <strong>Фасонные части и арматура:</strong> {metrics.fittingUnits}&nbsp;шт.
-              {' · '}
-              <strong>Всего единиц:</strong> {metrics.totalUnits}&nbsp;шт.
+              <strong>Фитинги и арматура:</strong> {metrics.fittingUnits}&nbsp;шт.
             </span>
           </div>
 
