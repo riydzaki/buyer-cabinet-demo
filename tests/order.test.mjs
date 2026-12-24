@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { BASE_ORDER, DEFAULT_STAGE_ID, ORDER_STAGES, getOrderView } from '../src/data/scenarios.ts';
+import { PRODUCT_PHOTOS } from '../src/data/photos.ts';
 import { formatRubles } from '../src/utils/format.ts';
+import { computeOrderMetrics } from '../src/utils/metrics.ts';
+import { buildOrderCsv, buildOrderPlainText } from '../src/utils/export.ts';
 
 test('Исходные данные и исключённая из счёта позиция', () => {
   const view = getOrderView(DEFAULT_STAGE_ID);
@@ -74,3 +77,56 @@ for (const [id, count, total, payment, document] of stages) {
     assert.equal(BASE_ORDER.items[9].status, 'pending');
   });
 }
+
+test('Реальные фото всех 10 позиций присутствуют и имеют атрибуцию', () => {
+  for (const item of BASE_ORDER.items) {
+    const photo = PRODUCT_PHOTOS[item.id];
+    assert.ok(photo, `Нет метаданных фото для позиции № ${item.id}`);
+    assert.ok(photo.src.startsWith('./photos/'), `Неверный путь фото: ${photo.src}`);
+    assert.ok(photo.license && photo.licenseUrl.startsWith('https://'));
+    assert.ok(photo.sourceUrl.startsWith('https://commons.wikimedia.org/'));
+    assert.ok(photo.author.length > 0);
+    const fileUrl = new URL('../public/' + photo.src.slice(2), import.meta.url);
+    assert.ok(existsSync(fileUrl), `Отсутствует файл фото: ${photo.src}`);
+    const size = statSync(fileUrl).size;
+    assert.ok(size > 5000 && size < 250000, `Неожиданный размер ${photo.src}: ${size}`);
+  }
+});
+
+test('Технические расчёты погонажа труб и количества единиц', () => {
+  const view = getOrderView('matching');
+  const m = computeOrderMetrics(view.items);
+  assert.equal(m.totalPositions, 10);
+  assert.equal(m.matchedPositions, 9);
+  assert.equal(m.pendingPositions, 1);
+  assert.equal(m.totalPipeLengthM, 118);
+  assert.equal(m.dn110LengthM, 88);
+  assert.equal(m.dn160LengthM, 30);
+  assert.equal(m.pipeUnits, 50);
+  assert.equal(m.fittingUnits, 56);
+  assert.equal(m.totalUnits, 106);
+  assert.equal(m.pipeLengths.length, 3);
+});
+
+test('Экспорт CSV (UTF-8 BOM, разделитель ;) и текстовая копия заявки', () => {
+  const matching = getOrderView('matching');
+  const csv = buildOrderCsv(BASE_ORDER.number, matching.stage, matching.items, matching.totalKopecks);
+  assert.ok(csv.startsWith('\uFEFF'), 'CSV должен начинаться с UTF-8 BOM');
+  const rows = csv.slice(1).split('\r\n');
+  assert.equal(rows[0].split(';').length, 11);
+  assert.ok(rows.some(r => r.includes('131786,00')));
+  assert.ok(rows.some(r => r.includes('DEMO-853933')));
+  assert.ok(rows.some(r => r.includes('Ожидает подбора, в итог не входит')));
+
+  const payment = getOrderView('awaiting_payment');
+  const csvFull = buildOrderCsv(BASE_ORDER.number, payment.stage, payment.items, payment.totalKopecks);
+  assert.ok(csvFull.includes('139146,00'));
+  assert.ok(csvFull.includes('Демо-подбор (условная цена)'));
+
+  const text = buildOrderPlainText(BASE_ORDER.number, matching.stage, matching.items, matching.totalKopecks, 118);
+  assert.ok(text.includes('Заявка № 853933'));
+  assert.ok(text.includes('DEMO-853933'));
+  assert.ok(text.includes('131 786 ₽'));
+  assert.ok(text.includes('Общий погонаж труб: 118 м'));
+  assert.ok(text.includes('10. Тройник DN160/110 45°: 4 шт. (в подборе, цены пока нет)'));
+});
